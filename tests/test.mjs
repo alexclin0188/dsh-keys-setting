@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 
 // Host-side pure helpers (./lib/index.js pulls in schemastery; the pure half lives
 // in ./lib/shared.js so this suite runs without an install step).
-import { ACTIONS, DEFAULTS, normalizePrefs, readPrefs, rejectUntrusted, sanitizePatch } from '../lib/shared.js'
+import { ACTIONS, DEFAULTS, admitRequest, normalizePrefs, readPrefs, sanitizePatch } from '../lib/shared.js'
 
 // --- load the client bundle exactly the way the engine does -----------------
 // The engine requires a lazy CJS factory registration (NOT plain ESM):
@@ -300,41 +300,51 @@ check('client fallbacks agree with the host defaults', () => {
 })
 
 await Promise.resolve()
-// --- route trust fence -------------------------------------------------------
-// These routes serve usage/balance and settings writes, so the fence is the
-// difference between "only the engine page can reach it" and "any local process, or
-// a page that rebound a hostname to 127.0.0.1, can". The assertions pin the
-// fail-closed default and the status mapping.
-check('rejectUntrusted fails closed when the fence is unavailable', () => {
+// --- route admission fence ---------------------------------------------------
+// The route reads and writes the stored preference, so it is the difference between
+// "only an admitted engine page can reach it" and "any local process, or a page that
+// rebound a hostname to 127.0.0.1, can". Engine 0.2.2 moved admission into webServer
+// (the handler receives the Peer); these assertions pin both engine generations and
+// the fail-closed default.
+check('admitRequest trusts the Peer the engine already admitted', () => {
+  const mk = () => ({ statusCode: 0, ended: 0, body: null, end(v) { this.ended += 1; this.body = v } })
+  const res = mk()
+  // 0.2.2+: a present Peer means `auth: 'required'` already admitted the caller.
+  assert.equal(admitRequest({ get: () => ({ admit: () => { throw new Error('must not re-admit') } }) }, {}, res, { principal: { kind: 'owner' } }), false)
+  assert.equal(res.ended, 0, 'an admitted request must not be answered by the fence')
+})
+
+check('admitRequest fails closed when neither a Peer nor a legacy fence exists', () => {
   const mk = () => ({ statusCode: 0, ended: 0, body: null, end(v) { this.ended += 1; this.body = v } })
   for (const ctx of [{ get: () => undefined }, { get: () => ({}) }, { get: () => null }, {}]) {
     const res = mk()
-    assert.equal(rejectUntrusted(ctx, {}, res), true, 'must reject when connection is missing')
+    assert.equal(admitRequest(ctx, {}, res), true, 'must reject when no Peer and no fence')
     assert.equal(res.statusCode, 403)
+    assert.equal(res.body, 'forbidden')
     assert.equal(res.ended, 1, 'the response must be ended exactly once')
   }
 })
 
-check('rejectUntrusted mirrors the engine fence and lets allowed requests through', () => {
+check('admitRequest uses the 0.2.x fence when the engine passes no Peer', () => {
   const mk = () => ({ statusCode: 0, ended: 0, body: null, end(v) { this.ended += 1; this.body = v } })
-  // allowed: the engine fence returns undefined
+  // allowed: the legacy fence returns undefined
   let res = mk()
-  assert.equal(rejectUntrusted({ get: () => ({ requestRejection: () => undefined }) }, {}, res), false)
+  assert.equal(admitRequest({ get: () => ({ requestRejection: () => undefined }) }, {}, res), false)
   assert.equal(res.ended, 0, 'the fence must not answer an allowed request')
   // unauthenticated
   res = mk()
-  assert.equal(rejectUntrusted({ get: () => ({ requestRejection: () => 401 }) }, {}, res), true)
+  assert.equal(admitRequest({ get: () => ({ requestRejection: () => 401 }) }, {}, res), true)
   assert.equal(res.statusCode, 401)
   assert.equal(res.body, 'unauthorized')
   // untrusted host/origin
   res = mk()
-  assert.equal(rejectUntrusted({ get: () => ({ requestRejection: () => 403 }) }, {}, res), true)
+  assert.equal(admitRequest({ get: () => ({ requestRejection: () => 403 }) }, {}, res), true)
   assert.equal(res.statusCode, 403)
   assert.equal(res.body, 'forbidden')
   // the raw request is handed to the engine fence unchanged
   const marker = { headers: { host: '127.0.0.1:1' } }
   let seen = null
-  rejectUntrusted({ get: () => ({ requestRejection: (r) => { seen = r; return undefined } }) }, marker, mk())
+  admitRequest({ get: () => ({ requestRejection: (r) => { seen = r; return undefined } }) }, marker, mk())
   assert.equal(seen, marker)
 })
 

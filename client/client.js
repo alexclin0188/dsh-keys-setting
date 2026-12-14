@@ -10,8 +10,10 @@
 //      engine: a synthetic KeyboardEvent drives the composer keymap exactly like
 //      a trusted one, including line breaks and submission.)
 //
-//   2. Provide the settings row in Settings → General (the same seat the
-//      engine's own composer-Enter row uses: `settings.general.item`).
+//   2. Provide the settings row in Settings → General. It is an ADDITIVE entry in
+//      `settings.general.item` (the default Preferences group), which engine 0.2.3
+//      still supports; the engine's own `composer-enter` row moved to the
+//      Interaction group, so our order is now only about where OUR row sits.
 //
 // COMPOSER IDENTIFICATION: the engine marks its composer editable with the
 // semantic attribute `data-composer-input="true"` (verified on a live page:
@@ -518,7 +520,7 @@ window.__ModuleLoader__.load({
           {
             name: 'settings.general.item',
             id: 'composer-keys',
-            // The engine's own composer row uses order 20; sit right below it.
+            // Below the built-in language/appearance/font-size rows (order 0/10/11).
             order: 21,
             locale: NS,
             inject: () => ({
