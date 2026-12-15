@@ -23,7 +23,7 @@ Decide in **DSH Settings → General** whether **Enter / Shift+Enter / Ctrl+Ente
   dsh plugin --profile web add github:itchenshi/dsh-keys-setting
 
   # Fallback: install this release's tarball
-  dsh plugin --profile web add https://github.com/itchenshi/dsh-keys-setting/releases/download/v0.2.7/dsh-keys-setting-0.2.7.tgz
+  dsh plugin --profile web add https://github.com/itchenshi/dsh-keys-setting/releases/download/v0.2.8/dsh-keys-setting-0.2.8.tgz
   ```
 
   Both land the full repository contents (including `cordis.patch.yml`); no extra configuration is needed afterwards.
@@ -51,7 +51,7 @@ The row's `config` block is required: without it the row has no settings entry a
 ## Compatibility
 
 - Requires **DSH >= 0.2.0-rc.2** (engine 0.2.0 replaced the settings service API; on 0.1.x the preference cannot be saved).
-- Verified on **DSH 0.3.0-rc.1**. Since engine 0.2.2, route admission moved out of
+- Verified on **DSH 0.3.0-rc.2**. Since engine 0.2.2, route admission moved out of
   `connection.requestRejection` and into WebServer itself (a route declares `auth: 'required'`
   and the server passes the admitted Peer to the handler); the plugin registers under that
   contract and falls back to the old fence on 0.2.0–0.2.1.

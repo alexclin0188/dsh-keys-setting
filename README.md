@@ -24,7 +24,7 @@
   dsh plugin --profile web add github:itchenshi/dsh-keys-setting
 
   # 备选：从本仓库 Release 的 tarball 装
-  dsh plugin --profile web add https://github.com/itchenshi/dsh-keys-setting/releases/download/v0.2.7/dsh-keys-setting-0.2.7.tgz
+  dsh plugin --profile web add https://github.com/itchenshi/dsh-keys-setting/releases/download/v0.2.8/dsh-keys-setting-0.2.8.tgz
   ```
 
   两条命令装到的都是这个仓库的完整内容（含 `cordis.patch.yml`），装完不需要额外配置。
@@ -54,7 +54,7 @@
 ## 兼容性
 
 - 需要 **DSH >= 0.2.0-rc.2**（引擎 0.2.0 更换了设置服务 API，0.1.x 上无法保存偏好）。
-- 已在 **DSH 0.3.0-rc.1** 上验证。引擎 0.2.2 起「路由准入」从 `connection.requestRejection`
+- 已在 **DSH 0.3.0-rc.2** 上验证。引擎 0.2.2 起「路由准入」从 `connection.requestRejection`
   移到 WebServer 本身（路由声明 `auth: 'required'`，服务端把已准入的 Peer 传给 handler）；
   插件按这条新契约注册，并在 0.2.0–0.2.1 上回退到旧的准入门。
 - Node >= 20。
